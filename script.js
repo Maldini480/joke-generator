@@ -1,4 +1,4 @@
-// Адреса API (бесплатные, без ключа). Тексты приходят на английском
+// Адреса API (бесплатные, без ключа). Тексты приходят на английском и переводятся на русский
 const API = {
   quotes: "https://dummyjson.com/quotes/random",
   jokes: "https://v2.jokeapi.dev/joke/Programming?safe-mode"
@@ -13,6 +13,20 @@ const buttons = document.querySelectorAll("button");
 
 let type = "quotes";   // выбранная категория
 let current = null;    // то, что сейчас на экране
+
+// Переводит текст на русский через API MyMemory.
+// Если перевод не удался, оставляет английский текст
+async function translate(text) {
+  try {
+    const url = "https://api.mymemory.translated.net/get?langpair=en|ru&q=" + encodeURIComponent(text);
+    const response = await fetch(url);
+    const data = await response.json();
+    if (Number(data.responseStatus) !== 200) return text;
+    return data.responseData.translatedText;
+  } catch (error) {
+    return text;
+  }
+}
 
 // Запрашивает у API случайную цитату или шутку
 async function generate() {
@@ -33,6 +47,8 @@ async function generate() {
       // шутка бывает из одной или из двух частей
       current = { text: data.type === "single" ? data.joke : `${data.setup} — ${data.delivery}` };
     }
+
+    current.text = await translate(current.text);
 
     textEl.textContent = current.text;
     authorEl.textContent = current.author ? "— " + current.author : "";
