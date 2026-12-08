@@ -1,42 +1,46 @@
-// Данные: массивы цитат и шуток
-const data = {
-  quotes: [
-    { text: "Знание — сила.", author: "Фрэнсис Бэкон" },
-    { text: "Мыслю, следовательно, существую.", author: "Рене Декарт" },
-    { text: "Краткость — сестра таланта.", author: "А. П. Чехов" },
-    { text: "Путь в тысячу ли начинается с первого шага.", author: "Лао-цзы" },
-    { text: "Я знаю, что ничего не знаю.", author: "Сократ (приписывается)" },
-    { text: "Дорогу осилит идущий.", author: "Пословица" },
-    { text: "Терпение и труд всё перетрут.", author: "Пословица" },
-    { text: "Повторение — мать учения.", author: "Пословица" }
-  ],
-  jokes: [
-    { text: "Почему программисты путают Хэллоуин и Рождество? Потому что 31 Oct = 25 Dec." },
-    { text: "— Ты сделал домашку? — Она в процессе компиляции." },
-    { text: "В мире есть 10 типов людей: кто понимает двоичную систему и кто нет." },
-    { text: "Работает? Не трогай. Не работает? Кто трогал?!" },
-    { text: "— Почему код не работает? — Не знаю. — Почему код заработал? — Тоже не знаю." },
-    { text: "Лучший способ найти ошибку — показать программу преподавателю." },
-    { text: "Студент не спит, студент загружает обновления." },
-    { text: "— Сколько программистов нужно, чтобы заменить лампочку? — Ни одного, это проблема железа." }
-  ]
+// Адреса API (бесплатные, без ключа). Тексты приходят на английском
+const API = {
+  quotes: "https://dummyjson.com/quotes/random",
+  jokes: "https://v2.jokeapi.dev/joke/Programming?safe-mode"
 };
 
 const textEl = document.getElementById("text");
 const authorEl = document.getElementById("author");
 const copyBtn = document.getElementById("copy");
+const generateBtn = document.getElementById("generate");
 const tabs = document.querySelectorAll(".tab");
+const buttons = document.querySelectorAll("button");
 
 let type = "quotes";   // выбранная категория
 let current = null;    // то, что сейчас на экране
 
-// Показывает случайный элемент, не повторяя предыдущий
-function generate() {
-  const list = data[type].filter(item => item !== current);
-  current = list[Math.floor(Math.random() * list.length)];
-  textEl.textContent = current.text;
-  authorEl.textContent = current.author ? "— " + current.author : "";
+// Запрашивает у API случайную цитату или шутку
+async function generate() {
+  buttons.forEach(b => b.disabled = true);
+  textEl.textContent = "Загрузка...";
+  authorEl.textContent = "";
   copyBtn.textContent = "Копировать";
+  current = null;
+
+  try {
+    const response = await fetch(API[type]);
+    if (!response.ok) throw new Error(response.status);
+    const data = await response.json();
+
+    if (type === "quotes") {
+      current = { text: data.quote, author: data.author };
+    } else {
+      // шутка бывает из одной или из двух частей
+      current = { text: data.type === "single" ? data.joke : `${data.setup} — ${data.delivery}` };
+    }
+
+    textEl.textContent = current.text;
+    authorEl.textContent = current.author ? "— " + current.author : "";
+  } catch (error) {
+    textEl.textContent = "Не удалось загрузить. Проверьте интернет и попробуйте ещё раз.";
+  }
+
+  buttons.forEach(b => b.disabled = false);
 }
 
 // Переключение вкладок
@@ -49,7 +53,7 @@ tabs.forEach(tab => {
   });
 });
 
-document.getElementById("generate").addEventListener("click", generate);
+generateBtn.addEventListener("click", generate);
 
 // Копирование в буфер обмена
 copyBtn.addEventListener("click", async () => {
