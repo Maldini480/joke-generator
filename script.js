@@ -1,4 +1,4 @@
-// Адреса API (бесплатные, без ключа). Тексты приходят на английском и переводятся на русский
+// Адреса API (бесплатные, без ключа). Тексты приходят на английском
 const API = {
   quotes: "https://dummyjson.com/quotes/random",
   jokes: "https://v2.jokeapi.dev/joke/Programming?safe-mode"
@@ -14,26 +14,12 @@ const buttons = document.querySelectorAll("button");
 let type = "quotes";   // выбранная категория
 let current = null;    // то, что сейчас на экране
 
-// Переводит текст на русский через API MyMemory.
-// Если перевод не удался, оставляет английский текст
-async function translate(text) {
-  try {
-    const url = "https://api.mymemory.translated.net/get?langpair=en|ru&q=" + encodeURIComponent(text);
-    const response = await fetch(url);
-    const data = await response.json();
-    if (Number(data.responseStatus) !== 200) return text;
-    return data.responseData.translatedText;
-  } catch (error) {
-    return text;
-  }
-}
-
 // Запрашивает у API случайную цитату или шутку
 async function generate() {
   buttons.forEach(b => b.disabled = true);
-  textEl.textContent = "Загрузка...";
+  textEl.textContent = "Loading...";
   authorEl.textContent = "";
-  copyBtn.textContent = "Копировать";
+  copyBtn.textContent = "Copy";
   current = null;
 
   try {
@@ -48,12 +34,10 @@ async function generate() {
       current = { text: data.type === "single" ? data.joke : `${data.setup} — ${data.delivery}` };
     }
 
-    current.text = await translate(current.text);
-
     textEl.textContent = current.text;
     authorEl.textContent = current.author ? "— " + current.author : "";
   } catch (error) {
-    textEl.textContent = "Не удалось загрузить. Проверьте интернет и попробуйте ещё раз.";
+    textEl.textContent = "Could not load. Check your internet and try again.";
   }
 
   buttons.forEach(b => b.disabled = false);
@@ -77,9 +61,9 @@ copyBtn.addEventListener("click", async () => {
   const full = current.author ? `${current.text} — ${current.author}` : current.text;
   try {
     await navigator.clipboard.writeText(full);
-    copyBtn.textContent = "Скопировано!";
+    copyBtn.textContent = "Copied!";
   } catch {
-    copyBtn.textContent = "Не удалось";
+    copyBtn.textContent = "Failed";
   }
 });
 
